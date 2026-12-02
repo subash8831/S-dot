@@ -1,0 +1,1235 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>S.Dot — All Your Daily Tools in One Place</title>
+  <meta name="description" content="100% Client-Side • Zero Data Upload • Free Forever. Compress images, merge PDFs, generate QR codes, convert currencies, plan global meetings, and more." />
+  <meta name="theme-color" content="#09090b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%236366f1'/%3E%3Cstop offset='100%25' stop-color='%238b5cf6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='116' fill='url(%23g)'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='%23ffffff' font-family='sans-serif' font-weight='800' font-size='240'%3ES.%3C/text%3E%3C/svg%3E" />
+
+  <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" defer></script>
+
+  <style>
+    :root {
+      --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      --font-mono: "JetBrains Mono", "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --radius-sm: 10px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --transition: 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    [data-theme="dark"] {
+      --bg: #09090b;
+      --bg-elevated: #111114;
+      --bg-card: rgba(24, 24, 27, 0.68);
+      --bg-card-hover: rgba(34, 34, 40, 0.85);
+      --bg-input: rgba(15, 15, 18, 0.9);
+      --bg-glass: rgba(9, 9, 11, 0.72);
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --text: #fafafa;
+      --text-secondary: #a1aaab;
+      --text-muted: #71717a;
+      --accent: #6366f1;
+      --accent-2: #8b5cf6;
+      --accent-soft: rgba(99, 102, 241, 0.14);
+      --success: #10b981;
+      --success-soft: rgba(16, 185, 129, 0.14);
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --shadow-card: 0 10px 30px -12px rgba(0, 0, 0, 0.65);
+      --glow: radial-gradient(600px circle at 50% -10%, rgba(99, 102, 241, 0.16), transparent 60%);
+      --checker-a: #18181b;
+      --checker-b: #27272a;
+    }
+
+    [data-theme="light"] {
+      --bg: #f6f7f9;
+      --bg-elevated: #ffffff;
+      --bg-card: rgba(255, 255, 255, 0.86);
+      --bg-card-hover: #ffffff;
+      --bg-input: #f1f3f5;
+      --bg-glass: rgba(246, 247, 249, 0.78);
+      --border: rgba(15, 23, 42, 0.08);
+      --border-strong: rgba(15, 23, 42, 0.18);
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --accent: #4f46e5;
+      --accent-2: #7c3aed;
+      --accent-soft: rgba(79, 70, 229, 0.1);
+      --success: #059669;
+      --success-soft: rgba(5, 150, 105, 0.1);
+      --warning: #d97706;
+      --danger: #dc2626;
+      --shadow-card: 0 8px 28px -10px rgba(15, 23, 42, 0.08);
+      --glow: radial-gradient(650px circle at 50% -10%, rgba(79, 70, 229, 0.09), transparent 60%);
+      --checker-a: #e2e8f0;
+      --checker-b: #f8fafc;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      font-family: var(--font-sans);
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.5;
+      overflow-x: hidden;
+      transition: background-color var(--transition), color var(--transition);
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: var(--glow);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 0 20px 72px;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--bg-glass);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      justify-content: space-between;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      cursor: pointer;
+      user-select: none;
+      flex-shrink: 0;
+    }
+
+    .brand-logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-weight: 800;
+      font-size: 15px;
+      letter-spacing: -0.04em;
+      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35);
+    }
+
+    .brand-text h1 { font-size: 16px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
+    .brand-text span { font-size: 11.5px; color: var(--text-muted); display: block; }
+
+    .search-wrap { flex: 1; max-width: 460px; position: relative; }
+    .search-wrap svg {
+      position: absolute;
+      left: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 16px;
+      height: 16px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 62px 9px 38px;
+      color: var(--text);
+      font-size: 13.5px;
+      outline: none;
+      transition: all var(--transition);
+    }
+
+    .search-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+      background: var(--bg-elevated);
+    }
+
+    .kbd-hint {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px 6px;
+      pointer-events: none;
+    }
+
+    .topbar-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+    .icon-btn, .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 8px 13px;
+      cursor: pointer;
+      transition: all var(--transition);
+      text-decoration: none;
+    }
+
+    .icon-btn { padding: 8px; width: 36px; height: 36px; }
+    .icon-btn:hover, .btn:hover { border-color: var(--border-strong); background: var(--bg-card-hover); transform: translateY(-1px); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      border: none;
+      box-shadow: 0 4px 16px rgba(99, 102, 241, 0.28);
+    }
+    .btn-primary:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    .btn-sm { padding: 6px 11px; font-size: 12.5px; border-radius: 8px; }
+    .btn-danger { color: var(--danger); border-color: rgba(239, 68, 68, 0.25); }
+
+    .hero { padding: 36px 0 24px; text-align: center; animation: fadeUp 0.4s ease; }
+
+    .privacy-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--success-soft);
+      border: 1px solid rgba(16, 185, 129, 0.25);
+      color: var(--success);
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
+
+    .pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--success);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.6); }
+      70% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+
+    .hero h2 { font-size: clamp(28px, 4.5vw, 44px); font-weight: 800; letter-spacing: -0.035em; line-height: 1.12; margin-bottom: 10px; }
+    .hero p { color: var(--text-secondary); max-width: 610px; margin: 0 auto; font-size: 15px; }
+
+    .filters { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 22px 0 26px; }
+    .pill {
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+    .pill:hover { color: var(--text); border-color: var(--border-strong); }
+    .pill.active { background: var(--text); color: var(--bg); border-color: var(--text); }
+
+    .section-title {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tool-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+
+    .tool-card {
+      position: relative;
+      background: var(--bg-card);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      cursor: pointer;
+      transition: all var(--transition);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .tool-card:hover { background: var(--bg-card-hover); border-color: var(--border-strong); transform: translateY(-3px); }
+    .tool-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+
+    .tool-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .fav-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+    .fav-btn:hover { background: var(--bg-input); color: var(--warning); }
+    .fav-btn.active { color: var(--warning); }
+
+    .tool-card h3 { font-size: 15.5px; font-weight: 650; letter-spacing: -0.015em; }
+    .tool-card p { font-size: 13px; color: var(--text-secondary); line-height: 1.45; }
+    .tool-tag { margin-top: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--text-muted); }
+
+    .workspace { display: none; padding-top: 22px; animation: fadeUp 0.28s ease; }
+    .workspace.active { display: block; }
+    .home-view.hidden { display: none; }
+
+    .workspace-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .workspace-title-group { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .workspace-title-group h2 { font-size: 21px; font-weight: 750; letter-spacing: -0.025em; }
+    .workspace-actions { display: flex; align-items: center; gap: 8px; }
+
+    .panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+
+    .field { margin-bottom: 14px; }
+    .field label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    input[type="text"], input[type="number"], input[type="date"], input[type="time"], input[type="password"], select, textarea {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color var(--transition);
+    }
+
+    textarea { font-family: var(--font-mono); font-size: 13px; min-height: 180px; resize: vertical; }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    input[type="color"] { width: 44px; height: 36px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-input); padding: 2px; cursor: pointer; }
+
+    .dropzone {
+      border: 1.5px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 30px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all var(--transition);
+      background: var(--bg-input);
+    }
+    .dropzone:hover, .dropzone.dragover { border-color: var(--accent); background: var(--accent-soft); }
+    .dropzone p { color: var(--text-secondary); font-size: 13.5px; margin-top: 6px; }
+    .dropzone small { color: var(--text-muted); font-size: 12px; }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+      padding: 4px;
+      background: var(--bg-input);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      width: fit-content;
+    }
+
+    .tab-btn {
+      padding: 7px 14px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+    .tab-btn.active { background: var(--bg-elevated); color: var(--text); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15); }
+
+    .stat-box { background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 14px; }
+    .stat-box .label { font-size: 11.5px; color: var(--text-muted); font-weight: 600; }
+    .stat-box .value { font-size: 22px; font-weight: 750; letter-spacing: -0.02em; margin-top: 2px; }
+
+    .checkerboard {
+      background-image: linear-gradient(45deg, var(--checker-a) 25%, transparent 25%),
+        linear-gradient(-45deg, var(--checker-a) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, var(--checker-a) 75%),
+        linear-gradient(-45deg, transparent 75%, var(--checker-a) 75%);
+      background-size: 18px 18px;
+      background-position: 0 0, 0 9px, 9px -9px, -9px 0;
+      background-color: var(--checker-b);
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      padding: 14px;
+      min-height: 220px;
+      overflow: hidden;
+    }
+
+    .checkerboard img, .checkerboard canvas { max-width: 100%; max-height: 320px; border-radius: 8px; object-fit: contain; }
+
+    .list-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: var(--accent-soft); color: var(--accent); }
+    .badge-success { background: var(--success-soft); color: var(--success); }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--text);
+      color: var(--bg);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 100;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    footer { text-align: center; padding: 34px 20px; color: var(--text-muted); font-size: 12.5px; border-top: 1px solid var(--border); margin-top: 40px; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 780px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .brand-text span { display: none; }
+      .kbd-hint { display: none; }
+      .topbar-inner { gap: 10px; }
+      .panel { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand" id="brandHome" title="Back to S.Dot Home">
+        <div class="brand-logo">S.</div>
+        <div class="brand-text">
+          <h1>S.Dot</h1>
+          <span>All Your Daily Tools in One Place</span>
+        </div>
+      </div>
+
+      <div class="search-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="globalSearch" class="search-input" type="search" placeholder="Search tools (PDF, QR, Currency, JSON, Password)..." autocomplete="off" />
+        <span class="kbd-hint">⌘K</span>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="themeToggle" class="icon-btn" title="Toggle Dark/Light Mode" aria-label="Toggle theme">
+          <svg id="themeIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="homeView" class="home-view">
+      <div class="hero">
+        <div class="privacy-badge">
+          <span class="pulse-dot"></span>
+          100% Client-Side • Zero Data Upload • Free Forever
+        </div>
+        <h2>Every essential utility, instant & private.</h2>
+        <p>Built for speed and global workflows. Files never leave your device—everything runs natively in your browser.</p>
+      </div>
+
+      <div class="filters" id="categoryFilters">
+        <button class="pill active" data-cat="all">All Tools (10)</button>
+        <button class="pill" data-cat="favorites">★ Favorites</button>
+        <button class="pill" data-cat="media">Media & PDF</button>
+        <button class="pill" data-cat="dev">Dev & Security</button>
+        <button class="pill" data-cat="global">Global & Finance</button>
+      </div>
+
+      <div id="favoritesSection" style="display:none;">
+        <div class="section-title">★ Pinned Favorites</div>
+        <div class="tool-grid" id="favoritesGrid"></div>
+      </div>
+
+      <div class="section-title" id="allToolsLabel">All Utilities</div>
+      <div class="tool-grid" id="toolGrid"></div>
+      <div id="emptyState" style="display:none; text-align:center; padding:48px 20px; color:var(--text-muted);">
+        No matching tools found. Try clearing your search or switching categories.
+      </div>
+    </section>
+
+    <section id="workspaceView" class="workspace">
+      <div class="workspace-header">
+        <div class="workspace-title-group">
+          <button id="backBtn" class="btn btn-sm">← All Tools</button>
+          <h2 id="wsTitle">Tool Title</h2>
+          <span class="badge badge-success">Runs Locally</span>
+        </div>
+        <div class="workspace-actions">
+          <button id="wsFavBtn" class="btn btn-sm">★ Favorite</button>
+          <button id="wsShareBtn" class="btn btn-sm btn-primary">Share Tool</button>
+        </div>
+      </div>
+      <div id="workspaceBody"></div>
+    </section>
+
+    <footer>
+      <strong>S.Dot</strong> — All Your Daily Tools in One Place • 100% Client-Side • Zero Tracking
+    </footer>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const TOOLS = [
+      { id: 'image-compressor', name: 'AI-Style Background & Image Compressor', desc: 'Shrink JPG, PNG & WEBP size without losing sharpness, plus smart solid-background removal.', cat: 'media', keywords: 'compress shrink optimize background remove transparent png jpg webp photo', icon: '🪄', tag: 'Media Studio' },
+      { id: 'image-converter', name: 'Universal Image Converter', desc: 'Batch convert between WEBP, PNG, and JPG instantly with quality and matte controls.', cat: 'media', keywords: 'convert webp png jpg jpeg format batch image', icon: '🖼️', tag: 'Batch Ready' },
+      { id: 'pdf-toolkit', name: 'All-in-One PDF Toolkit', desc: 'Merge multiple PDFs, extract or split pages, and turn images into PDFs right in the browser.', cat: 'media', keywords: 'pdf merge split extract images to pdf document', icon: '📄', tag: 'PDF Engine' },
+      { id: 'qr-studio', name: 'Smart QR Code Studio', desc: 'Design custom-colored QR codes for URLs, Wi-Fi, or contacts with instant PNG & SVG download.', cat: 'media', keywords: 'qr code generator wifi url png svg custom color', icon: '📱', tag: 'Vector & PNG' },
+      { id: 'unit-converter', name: 'Global Currency & Unit Converter', desc: 'Convert 24+ global currencies plus Length, Weight, Temperature, Data & Speed in real time.', cat: 'global', keywords: 'currency usd eur gbp inr jpy aed unit length weight temp data speed', icon: '💱', tag: 'Global FX & Units' },
+      { id: 'world-clock', name: 'World Time Zone & Meeting Planner', desc: 'Compare New York, London, Dubai, India, Tokyo & more with an interactive meeting slider.', cat: 'global', keywords: 'time zone clock world meeting planner utc ist est pst dubai tokyo london', icon: '🌍', tag: 'Live Sync' },
+      { id: 'dev-suite', name: 'Developer & Text Suite', desc: 'JSON Formatter & Validator, Word/Char Counter, Case Converter & Unicode-safe Base64.', cat: 'dev', keywords: 'json format minify word counter character case camel snake base64 url encode', icon: '⚡', tag: 'Dev Toolkit' },
+      { id: 'security-vault', name: 'Security Vault', desc: 'Cryptographic CSPRNG password & passphrase generator with live entropy strength analyzer.', cat: 'dev', keywords: 'password generator passphrase strength entropy crypto security', icon: '🔐', tag: 'CSPRNG Crypto' },
+      { id: 'media-recorder', name: 'Video & Audio Recorder', desc: 'Instant browser screen, camera, and voice recorder with live waveform & direct download.', cat: 'media', keywords: 'screen recorder audio voice mic webcam video capture webm', icon: '🎙️', tag: 'MediaCapture' },
+      { id: 'finance-math', name: 'Financial & Math Pro', desc: 'Compound Interest + SIP chart, Loan EMI, Percentage Pro, and Exact Age calculator.', cat: 'global', keywords: 'compound interest sip emi loan percentage age calculator finance math', icon: '📈', tag: 'Calculators' }
+    ];
+
+    const state = {
+      theme: localStorage.getItem('sdot_theme') || 'dark',
+      favorites: JSON.parse(localStorage.getItem('sdot_favorites') || '["pdf-toolkit","qr-studio"]'),
+      category: 'all',
+      search: '',
+      activeToolId: null,
+      cleanupFn: null
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function showToast(msg) {
+      const t = $('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => t.classList.remove('show'), 2400);
+    }
+
+    function applyTheme(theme) {
+      state.theme = theme;
+      document.documentElement.setAttribute('data-theme', theme);
+      localStorage.setItem('sdot_theme', theme);
+      $('themeIcon').innerHTML = theme === 'dark'
+        ? '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>'
+        : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+    }
+
+    function toggleFavorite(toolId, e) {
+      if (e) e.stopPropagation();
+      const idx = state.favorites.indexOf(toolId);
+      if (idx > -1) { state.favorites.splice(idx, 1); showToast('Removed from Favorites'); }
+      else { state.favorites.push(toolId); showToast('Pinned to Favorites ★'); }
+      localStorage.setItem('sdot_favorites', JSON.stringify(state.favorites));
+      renderHome();
+      if (state.activeToolId === toolId) updateWorkspaceFavBtn();
+    }
+
+    function createCardHTML(tool) {
+      const isFav = state.favorites.includes(tool.id);
+      return `
+        <article class="tool-card" data-id="${tool.id}">
+          <div class="tool-card-top">
+            <div class="tool-icon">${tool.icon}</div>
+            <button class="fav-btn ${isFav ? 'active' : ''}" data-fav="${tool.id}" title="${isFav ? 'Unpin' : 'Pin to Favorites'}">${isFav ? '★' : '☆'}</button>
+          </div>
+          <div><h3>${tool.name}</h3><p>${tool.desc}</p></div>
+          <div class="tool-tag"><span>●</span> ${tool.tag}</div>
+        </article>`;
+    }
+
+    function renderHome() {
+      const q = state.search.trim().toLowerCase();
+      const filtered = TOOLS.filter(t => {
+        const matchCat = state.category === 'all' || (state.category === 'favorites' && state.favorites.includes(t.id)) || t.cat === state.category;
+        const matchSearch = !q || (t.name + ' ' + t.desc + ' ' + t.keywords).toLowerCase().includes(q);
+        return matchCat && matchSearch;
+      });
+      const favTools = TOOLS.filter(t => state.favorites.includes(t.id));
+      const showFavStrip = state.category === 'all' && !q && favTools.length > 0;
+      $('favoritesSection').style.display = showFavStrip ? 'block' : 'none';
+      if (showFavStrip) $('favoritesGrid').innerHTML = favTools.map(createCardHTML).join('');
+      $('allToolsLabel').textContent = state.category === 'favorites' ? 'Your Pinned Tools' : (q ? `Search Results (${filtered.length})` : 'All Utilities');
+      $('toolGrid').innerHTML = filtered.map(createCardHTML).join('');
+      $('emptyState').style.display = filtered.length ? 'none' : 'block';
+      document.querySelectorAll('.tool-card').forEach(card => card.addEventListener('click', () => openTool(card.dataset.id)));
+      document.querySelectorAll('[data-fav]').forEach(btn => btn.addEventListener('click', (e) => toggleFavorite(btn.dataset.fav, e)));
+    }
+
+    function updateWorkspaceFavBtn() {
+      const isFav = state.favorites.includes(state.activeToolId);
+      $('wsFavBtn').textContent = isFav ? '★ Pinned' : '☆ Favorite';
+      $('wsFavBtn').style.color = isFav ? 'var(--warning)' : '';
+    }
+
+    function openTool(toolId, pushHash = true) {
+      const tool = TOOLS.find(t => t.id === toolId);
+      if (!tool) return;
+      if (typeof state.cleanupFn === 'function') { try { state.cleanupFn(); } catch (_) {} state.cleanupFn = null; }
+      state.activeToolId = toolId;
+      $('homeView').classList.add('hidden');
+      $('workspaceView').classList.add('active');
+      $('wsTitle').textContent = `${tool.icon} ${tool.name}`;
+      updateWorkspaceFavBtn();
+      if (pushHash) history.replaceState(null, '', `#tool=${toolId}`);
+      const body = $('workspaceBody');
+      body.innerHTML = '';
+      if (TOOL_RENDERERS[toolId]) state.cleanupFn = TOOL_RENDERERS[toolId](body) || null;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function closeTool() {
+      if (typeof state.cleanupFn === 'function') { try { state.cleanupFn(); } catch (_) {} state.cleanupFn = null; }
+      state.activeToolId = null;
+      $('workspaceView').classList.remove('active');
+      $('homeView').classList.remove('hidden');
+      history.replaceState(null, '', window.location.pathname + window.location.search);
+      renderHome();
+    }
+
+    function formatBytes(bytes) {
+      if (!bytes) return '0 B';
+      const k = 1024, sizes = ['B', 'KB', 'MB', 'GB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return (bytes / Math.pow(k, i)).toFixed(i === 0 ? 0 : 2) + ' ' + sizes[i];
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }
+
+    async function copyText(text, msg = 'Copied to clipboard') {
+      try { await navigator.clipboard.writeText(text); showToast(msg); }
+      catch {
+        const ta = document.createElement('textarea'); ta.value = text;
+        document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+        showToast(msg);
+      }
+    }
+
+    const TOOL_RENDERERS = {};
+
+    TOOL_RENDERERS['image-compressor'] = () => {
+      $('workspaceBody').innerHTML = `
+        <div class="panel"><div class="grid-2">
+          <div>
+            <div class="dropzone" id="icDrop">
+              <strong>Drop JPG, PNG, or WEBP here</strong>
+              <p>or click to select an image from your device</p>
+              <small>Processed 100% locally via HTML5 Canvas</small>
+              <input type="file" id="icFile" accept="image/*" hidden />
+            </div>
+            <div style="margin-top:18px;">
+              <div class="field"><label><span>Compression Quality</span><span id="icQualVal">82%</span></label><input type="range" id="icQual" min="10" max="100" value="82" /></div>
+              <div class="grid-2">
+                <div class="field"><label>Output Format</label><select id="icFmt"><option value="image/webp">WEBP (Smallest)</option><option value="image/jpeg">JPEG</option><option value="image/png">PNG (Lossless / Alpha)</option></select></div>
+                <div class="field"><label>Max Width (px)</label><input type="number" id="icMaxW" placeholder="Original" min="64" max="8000" /></div>
+              </div>
+              <div class="stat-box" style="margin-top:8px;">
+                <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:13.5px; font-weight:600;"><input type="checkbox" id="icBgRemove" /> Smart Background Remover</label>
+                <div id="icBgControls" style="display:none; margin-top:12px;">
+                  <div class="field"><label><span>Color Tolerance</span><span id="icTolVal">38</span></label><input type="range" id="icTol" min="5" max="120" value="38" /></div>
+                  <div style="display:flex; align-items:center; gap:10px;"><label style="font-size:12px;">Target Color:</label><input type="color" id="icBgColor" value="#ffffff" /><button class="btn btn-sm" id="icAutoCorner">Auto-Detect Corner</button></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="grid-2" style="margin-bottom:12px;">
+              <div class="stat-box"><div class="label">Original Size</div><div class="value" id="icOrigSize">—</div></div>
+              <div class="stat-box"><div class="label">Optimized Size</div><div class="value" id="icNewSize" style="color:var(--success);">—</div></div>
+            </div>
+            <div class="checkerboard" id="icPreviewBox"><span style="color:var(--text-muted); font-size:13px;">Upload an image to preview result</span></div>
+            <button class="btn btn-primary" id="icDownload" disabled style="width:100%; margin-top:14px;">Download Optimized Image</button>
+          </div>
+        </div></div>`;
+      let sourceImg = null, originalFile = null, outBlob = null;
+      const drop = $('icDrop'), fileIn = $('icFile');
+      drop.onclick = () => fileIn.click();
+      drop.ondragover = (e) => { e.preventDefault(); drop.classList.add('dragover'); };
+      drop.ondragleave = () => drop.classList.remove('dragover');
+      drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove('dragover'); if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]); };
+      fileIn.onchange = () => { if (fileIn.files[0]) loadFile(fileIn.files[0]); };
+      function detectCornerColor() {
+        if (!sourceImg) return;
+        const c = document.createElement('canvas'); c.width = sourceImg.naturalWidth; c.height = sourceImg.naturalHeight;
+        const ctx = c.getContext('2d'); ctx.drawImage(sourceImg, 0, 0);
+        const px = ctx.getImageData(2, 2, 1, 1).data;
+        $('icBgColor').value = '#' + [px[0], px[1], px[2]].map(v => v.toString(16).padStart(2, '0')).join('');
+      }
+      function loadFile(file) {
+        originalFile = file; $('icOrigSize').textContent = formatBytes(file.size);
+        const url = URL.createObjectURL(file), img = new Image();
+        img.onload = () => { sourceImg = img; detectCornerColor(); process(); URL.revokeObjectURL(url); };
+        img.src = url;
+      }
+      function process() {
+        if (!sourceImg) return;
+        const maxW = parseInt($('icMaxW').value, 10) || sourceImg.naturalWidth;
+        const scale = Math.min(1, maxW / sourceImg.naturalWidth);
+        const w = Math.max(1, Math.round(sourceImg.naturalWidth * scale)), h = Math.max(1, Math.round(sourceImg.naturalHeight * scale));
+        const canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext('2d'); ctx.drawImage(sourceImg, 0, 0, w, h);
+        if ($('icBgRemove').checked) {
+          if ($('icFmt').value === 'image/jpeg') $('icFmt').value = 'image/png';
+          const imgData = ctx.getImageData(0, 0, w, h), data = imgData.data;
+          const n = parseInt($('icBgColor').value.slice(1), 16), tr = (n >> 16) & 255, tg = (n >> 8) & 255, tb = n & 255;
+          const tol = parseInt($('icTol').value, 10);
+          for (let i = 0; i < data.length; i += 4) {
+            const dist = Math.hypot(data[i] - tr, data[i + 1] - tg, data[i + 2] - tb);
+            if (dist < tol) data[i + 3] = 0;
+            else if (dist < tol + 22) data[i + 3] = Math.round(data[i + 3] * ((dist - tol) / 22));
+          }
+          ctx.putImageData(imgData, 0, 0);
+        }
+        canvas.toBlob((blob) => {
+          if (!blob) return; outBlob = blob;
+          const pct = Math.round((1 - blob.size / originalFile.size) * 100);
+          $('icNewSize').textContent = `${formatBytes(blob.size)} (${pct >= 0 ? '-' + pct : '+' + Math.abs(pct)}%)`;
+          $('icPreviewBox').innerHTML = `<img src="${URL.createObjectURL(blob)}" alt="Preview" />`;
+          $('icDownload').disabled = false;
+        }, $('icFmt').value, parseInt($('icQual').value, 10) / 100);
+      }
+      $('icQual').oninput = () => { $('icQualVal').textContent = $('icQual').value + '%'; process(); };
+      $('icTol').oninput = () => { $('icTolVal').textContent = $('icTol').value; process(); };
+      $('icFmt').onchange = process; $('icMaxW').oninput = process; $('icBgColor').oninput = process;
+      $('icBgRemove').onchange = () => { $('icBgControls').style.display = $('icBgRemove').checked ? 'block' : 'none'; process(); };
+      $('icAutoCorner').onclick = () => { detectCornerColor(); process(); };
+      $('icDownload').onclick = () => {
+        if (!outBlob) return;
+        downloadBlob(outBlob, `${(originalFile?.name || 'image').replace(/\.[^.]+$/, '')}-sdot.${$('icFmt').value.split('/')[1].replace('jpeg', 'jpg')}`);
+      };
+    };
+
+    TOOL_RENDERERS['image-converter'] = () => {
+      $('workspaceBody').innerHTML = `
+        <div class="panel">
+          <div class="dropzone" id="ucDrop"><strong>Drop one or multiple images (PNG, JPG, WEBP, SVG, GIF)</strong><p>Click to select files for instant conversion</p><input type="file" id="ucFiles" accept="image/*" multiple hidden /></div>
+          <div class="grid-3" style="margin-top:16px;">
+            <div class="field"><label>Convert To</label><select id="ucFmt"><option value="image/webp">WEBP</option><option value="image/png">PNG</option><option value="image/jpeg">JPG (JPEG)</option></select></div>
+            <div class="field"><label><span>Quality</span><span id="ucQualVal">90%</span></label><input type="range" id="ucQual" min="20" max="100" value="90" /></div>
+            <div class="field"><label>JPG Background Fill</label><div style="display:flex; align-items:center; gap:8px;"><input type="color" id="ucMatte" value="#ffffff" /><span style="font-size:12px; color:var(--text-muted);">For transparent PNG→JPG</span></div></div>
+          </div>
+          <div id="ucList" style="margin-top:10px;"></div>
+        </div>`;
+      let selectedFiles = [];
+      const drop = $('ucDrop'), fileIn = $('ucFiles');
+      drop.onclick = () => fileIn.click();
+      drop.ondragover = (e) => { e.preventDefault(); drop.classList.add('dragover'); };
+      drop.ondragleave = () => drop.classList.remove('dragover');
+      drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove('dragover'); selectedFiles = Array.from(e.dataTransfer.files); convertAll(); };
+      fileIn.onchange = () => { selectedFiles = Array.from(fileIn.files); convertAll(); };
+      async function convertAll() {
+        const list = $('ucList'); if (!selectedFiles.length) return; list.innerHTML = '';
+        const fmt = $('ucFmt').value, ext = fmt.split('/')[1].replace('jpeg', 'jpg'), q = parseInt($('ucQual').value, 10) / 100, matte = $('ucMatte').value;
+        for (const file of selectedFiles) {
+          const url = URL.createObjectURL(file);
+          const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+          const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+          const ctx = c.getContext('2d');
+          if (fmt === 'image/jpeg') { ctx.fillStyle = matte; ctx.fillRect(0, 0, c.width, c.height); }
+          ctx.drawImage(img, 0, 0); URL.revokeObjectURL(url);
+          const blob = await new Promise(res => c.toBlob(res, fmt, q));
+          const outName = file.name.replace(/\.[^.]+$/, '') + '.' + ext;
+          const row = document.createElement('div'); row.className = 'list-item';
+          row.innerHTML = `<div><strong>${outName}</strong><div style="font-size:12px; color:var(--text-muted);">${img.naturalWidth}×${img.naturalHeight} • ${formatBytes(file.size)} → ${formatBytes(blob.size)}</div></div><button class="btn btn-sm btn-primary">Download</button>`;
+          row.querySelector('button').onclick = () => downloadBlob(blob, outName);
+          list.appendChild(row);
+        }
+      }
+      $('ucQual').oninput = () => { $('ucQualVal').textContent = $('ucQual').value + '%'; convertAll(); };
+      $('ucFmt').onchange = convertAll; $('ucMatte').oninput = convertAll;
+    };
+
+    TOOL_RENDERERS['pdf-toolkit'] = (root) => {
+      root.innerHTML = `<div class="panel"><div class="tabs"><button class="tab-btn active" data-tab="merge">Merge PDFs</button><button class="tab-btn" data-tab="split">Split / Extract Pages</button><button class="tab-btn" data-tab="img2pdf">Images to PDF</button></div><div id="pdfTabContent"></div></div>`;
+      const renderTab = (tab) => {
+        const container = $('pdfTabContent');
+        if (!window.PDFLib) { container.innerHTML = `<p style="color:var(--warning);">Loading PDF engine... Please check your internet connection.</p>`; return; }
+        if (tab === 'merge') {
+          let files = [];
+          container.innerHTML = `<div class="dropzone" id="pmDrop"><strong>Drop 2 or more PDF files to merge</strong><p>Reorder files before combining</p><input type="file" id="pmIn" accept="application/pdf" multiple hidden /></div><div id="pmList" style="margin-top:14px;"></div><button class="btn btn-primary" id="pmRun" style="margin-top:10px;" disabled>Merge & Download PDF</button>`;
+          const renderList = () => {
+            $('pmRun').disabled = files.length < 2;
+            $('pmList').innerHTML = files.map((f, i) => `<div class="list-item"><span>${i + 1}. <strong>${f.name}</strong> (${formatBytes(f.size)})</span><div style="display:flex; gap:6px;"><button class="btn btn-sm" data-up="${i}">↑</button><button class="btn btn-sm" data-dn="${i}">↓</button><button class="btn btn-sm btn-danger" data-rm="${i}">✕</button></div></div>`).join('');
+            $('pmList').querySelectorAll('[data-up]').forEach(b => b.onclick = () => { const i = +b.dataset.up; if (i > 0) { [files[i-1], files[i]] = [files[i], files[i-1]]; renderList(); } });
+            $('pmList').querySelectorAll('[data-dn]').forEach(b => b.onclick = () => { const i = +b.dataset.dn; if (i < files.length - 1) { [files[i+1], files[i]] = [files[i], files[i+1]]; renderList(); } });
+            $('pmList').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { files.splice(+b.dataset.rm, 1); renderList(); });
+          };
+          $('pmDrop').onclick = () => $('pmIn').click();
+          $('pmDrop').ondragover = (e) => e.preventDefault();
+          $('pmDrop').ondrop = (e) => { e.preventDefault(); files.push(...Array.from(e.dataTransfer.files).filter(f => f.type === 'application/pdf' || f.name.endsWith('.pdf'))); renderList(); };
+          $('pmIn').onchange = () => { files.push(...Array.from($('pmIn').files)); renderList(); };
+          $('pmRun').onclick = async () => {
+            $('pmRun').textContent = 'Merging...';
+            const merged = await PDFLib.PDFDocument.create();
+            for (const f of files) { const doc = await PDFLib.PDFDocument.load(await f.arrayBuffer()); (await merged.copyPages(doc, doc.getPageIndices())).forEach(p => merged.addPage(p)); }
+            downloadBlob(new Blob([await merged.save()], { type: 'application/pdf' }), 'sdot-merged.pdf');
+            $('pmRun').textContent = 'Merge & Download PDF'; showToast('Merged PDF downloaded');
+          };
+        }
+        if (tab === 'split') {
+          let srcDoc = null, srcName = 'document';
+          container.innerHTML = `<div class="dropzone" id="psDrop"><strong>Drop a PDF to split or extract pages</strong><p>Extract custom ranges (e.g. 1-3, 5) or single pages</p><input type="file" id="psIn" accept="application/pdf" hidden /></div><div id="psControls" style="display:none; margin-top:16px;"><div class="stat-box" style="margin-bottom:12px;"><span id="psInfo" style="font-weight:600;"></span></div><div class="field"><label>Page Range (e.g. 1-3, 5)</label><input type="text" id="psRange" /></div><button class="btn btn-primary" id="psExtract">Extract Range as PDF</button><div id="psPages" style="margin-top:14px; display:flex; flex-wrap:wrap; gap:8px;"></div></div>`;
+          const loadPdf = async (file) => {
+            srcName = file.name.replace(/\.pdf$/i, ''); srcDoc = await PDFLib.PDFDocument.load(await file.arrayBuffer());
+            const total = srcDoc.getPageCount(); $('psControls').style.display = 'block'; $('psInfo').textContent = `${file.name} • ${total} pages`;
+            $('psRange').value = total > 1 ? `1-${Math.min(2, total)}` : '1';
+            $('psPages').innerHTML = Array.from({ length: total }, (_, i) => `<button class="btn btn-sm" data-p="${i}">Page ${i + 1}</button>`).join('');
+            $('psPages').querySelectorAll('[data-p]').forEach(btn => btn.onclick = async () => {
+              const idx = +btn.dataset.p, out = await PDFLib.PDFDocument.create(), [page] = await out.copyPages(srcDoc, [idx]); out.addPage(page);
+              downloadBlob(new Blob([await out.save()], { type: 'application/pdf' }), `${srcName}-page-${idx + 1}.pdf`);
+            });
+          };
+          $('psDrop').onclick = () => $('psIn').click();
+          $('psIn').onchange = () => { if ($('psIn').files[0]) loadPdf($('psIn').files[0]); };
+          $('psExtract').onclick = async () => {
+            if (!srcDoc) return; const total = srcDoc.getPageCount(), indices = [];
+            $('psRange').value.split(',').forEach(part => {
+              const m = part.trim().match(/^(\d+)(?:-(\d+))?$/); if (!m) return;
+              for (let p = Math.max(1, +m[1]); p <= Math.min(total, +(m[2] || m[1])); p++) indices.push(p - 1);
+            });
+            if (!indices.length) return showToast('Enter a valid page range');
+            const out = await PDFLib.PDFDocument.create(); (await out.copyPages(srcDoc, indices)).forEach(p => out.addPage(p));
+            downloadBlob(new Blob([await out.save()], { type: 'application/pdf' }), `${srcName}-extracted.pdf`);
+          };
+        }
+        if (tab === 'img2pdf') {
+          let imgs = [];
+          container.innerHTML = `<div class="dropzone" id="piDrop"><strong>Drop JPG, PNG, or WEBP images</strong><p>Turn images into a clean PDF document</p><input type="file" id="piIn" accept="image/*" multiple hidden /></div><div class="grid-2" style="margin-top:14px;"><div class="field"><label>Page Size</label><select id="piSize"><option value="a4">A4</option><option value="letter">US Letter</option><option value="fit">Fit Image</option></select></div><div class="field"><label>Margin (pt)</label><input type="number" id="piMargin" value="24" min="0" max="100" /></div></div><div id="piList"></div><button class="btn btn-primary" id="piRun" disabled style="margin-top:10px;">Create & Download PDF</button>`;
+          const updateList = () => {
+            $('piRun').disabled = !imgs.length;
+            $('piList').innerHTML = imgs.map((f, i) => `<div class="list-item"><span>${i + 1}. <strong>${f.name}</strong></span><button class="btn btn-sm btn-danger" data-rm="${i}">Remove</button></div>`).join('');
+            $('piList').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { imgs.splice(+b.dataset.rm, 1); updateList(); });
+          };
+          $('piDrop').onclick = () => $('piIn').click();
+          $('piIn').onchange = () => { imgs.push(...Array.from($('piIn').files)); updateList(); };
+          $('piRun').onclick = async () => {
+            $('piRun').textContent = 'Generating...'; const pdf = await PDFLib.PDFDocument.create();
+            const sizeMode = $('piSize').value, margin = parseInt($('piMargin').value, 10) || 0;
+            for (const f of imgs) {
+              const url = URL.createObjectURL(f), imgEl = await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = url; });
+              const c = document.createElement('canvas'); c.width = imgEl.naturalWidth; c.height = imgEl.naturalHeight; c.getContext('2d').drawImage(imgEl, 0, 0); URL.revokeObjectURL(url);
+              const isJpg = f.type === 'image/jpeg', bytes = await fetch(c.toDataURL(isJpg ? 'image/jpeg' : 'image/png', 0.92)).then(r => r.arrayBuffer());
+              const embedded = isJpg ? await pdf.embedJpg(bytes) : await pdf.embedPng(bytes);
+              let pw = embedded.width + margin * 2, ph = embedded.height + margin * 2;
+              if (sizeMode === 'a4') { pw = 595.28; ph = 841.89; } else if (sizeMode === 'letter') { pw = 612; ph = 792; }
+              const page = pdf.addPage([pw, ph]), ratio = Math.min((pw - margin * 2) / embedded.width, (ph - margin * 2) / embedded.height);
+              const dw = embedded.width * ratio, dh = embedded.height * ratio;
+              page.drawImage(embedded, { x: (pw - dw) / 2, y: (ph - dh) / 2, width: dw, height: dh });
+            }
+            downloadBlob(new Blob([await pdf.save()], { type: 'application/pdf' }), 'sdot-images.pdf');
+            $('piRun').textContent = 'Create & Download PDF'; showToast('PDF created');
+          };
+        }
+      };
+      root.querySelectorAll('.tab-btn').forEach(btn => btn.onclick = () => { root.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); renderTab(btn.dataset.tab); });
+      renderTab('merge');
+    };
+
+    TOOL_RENDERERS['qr-studio'] = () => {
+      $('workspaceBody').innerHTML = `
+        <div class="panel"><div class="grid-2">
+          <div>
+            <div class="field"><label>QR Preset Type</label><select id="qrPreset"><option value="text">URL or Text</option><option value="wifi">Wi-Fi Login</option><option value="email">Email</option></select></div>
+            <div id="qrInputs"><div class="field"><label>Content / URL</label><input type="text" id="qrText" value="https://sdot.tools" /></div></div>
+            <div id="qrWifiBox" style="display:none;"><div class="grid-2"><div class="field"><label>SSID</label><input type="text" id="qrSsid" placeholder="MyWiFi" /></div><div class="field"><label>Password</label><input type="text" id="qrWifiPass" /></div></div></div>
+            <div class="grid-3">
+              <div class="field"><label>Foreground</label><input type="color" id="qrFg" value="#0f172a" /></div>
+              <div class="field"><label>Background</label><input type="color" id="qrBg" value="#ffffff" /></div>
+              <div class="field"><label>Style</label><select id="qrStyle"><option value="square">Square</option><option value="rounded">Rounded</option><option value="dots">Dots</option></select></div>
+            </div>
+            <div class="grid-2">
+              <div class="field"><label>Error Correction</label><select id="qrEc"><option value="M">Medium</option><option value="H" selected>High</option><option value="L">Low</option></select></div>
+              <div class="field"><label>Center Label</label><input type="text" id="qrLabel" maxlength="6" placeholder="S.Dot" /></div>
+            </div>
+          </div>
+          <div style="display:flex; flex-direction:column; align-items:center; justify-content:center;">
+            <div class="checkerboard" style="width:100%;"><canvas id="qrCanvas" width="800" height="800" style="width:260px; height:260px;"></canvas></div>
+            <div style="display:flex; gap:10px; margin-top:16px; width:100%;"><button class="btn btn-primary" id="qrDlPng" style="flex:1;">Download PNG</button><button class="btn" id="qrDlSvg" style="flex:1;">Download SVG</button></div>
+          </div>
+        </div></div>`;
+      let lastSvg = '';
+      function drawQR() {
+        if (!window.qrcode) return;
+        qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+        const p = $('qrPreset').value;
+        const payload = p === 'wifi' ? `WIFI:T:WPA;S:${$('qrSsid').value || 'WiFi'};P:${$('qrWifiPass').value || ''};;` : (p === 'email' ? `mailto:${$('qrText').value.trim()}` : ($('qrText').value || 'https://sdot.tools'));
+        const qr = qrcode(0, $('qrEc').value); qr.addData(payload); qr.make();
+        const count = qr.getModuleCount(), size = 800, margin = 4, cell = size / (count + margin * 2);
+        const ctx = $('qrCanvas').getContext('2d'), fg = $('qrFg').value, bg = $('qrBg').value, style = $('qrStyle').value;
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, size, size); ctx.fillStyle = fg;
+        let svgRects = '';
+        for (let r = 0; r < count; r++) for (let c = 0; c < count; c++) {
+          if (!qr.isDark(r, c)) continue;
+          const x = (c + margin) * cell, y = (r + margin) * cell;
+          if (style === 'dots') { ctx.beginPath(); ctx.arc(x + cell/2, y + cell/2, cell*0.42, 0, Math.PI*2); ctx.fill(); svgRects += `<circle cx="${(x+cell/2).toFixed(1)}" cy="${(y+cell/2).toFixed(1)}" r="${(cell*0.42).toFixed(1)}" fill="${fg}"/>`; }
+          else if (style === 'rounded') { const rad = cell*0.32; ctx.beginPath(); ctx.roundRect(x, y, cell+0.4, cell+0.4, rad); ctx.fill(); svgRects += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${cell.toFixed(1)}" height="${cell.toFixed(1)}" rx="${rad.toFixed(1)}" fill="${fg}"/>`; }
+          else { ctx.fillRect(x, y, Math.ceil(cell), Math.ceil(cell)); svgRects += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${cell.toFixed(1)}" height="${cell.toFixed(1)}" fill="${fg}"/>`; }
+        }
+        const label = $('qrLabel').value.trim();
+        if (label) {
+          const bw = size*0.24, bh = size*0.11; ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect((size-bw)/2, (size-bh)/2, bw, bh, 18); ctx.fill();
+          ctx.fillStyle = fg; ctx.font = 'bold 42px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, size/2, size/2+2);
+        }
+        lastSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}"><rect width="${size}" height="${size}" fill="${bg}"/>${svgRects}</svg>`;
+      }
+      $('qrPreset').onchange = () => { const w = $('qrPreset').value === 'wifi'; $('qrWifiBox').style.display = w ? 'block' : 'none'; $('qrInputs').style.display = w ? 'none' : 'block'; drawQR(); };
+      ['qrText', 'qrSsid', 'qrWifiPass', 'qrFg', 'qrBg', 'qrStyle', 'qrEc', 'qrLabel'].forEach(id => $(id).addEventListener('input', drawQR));
+      $('qrDlPng').onclick = () => $('qrCanvas').toBlob(b => downloadBlob(b, 'sdot-qrcode.png'), 'image/png');
+      $('qrDlSvg').onclick = () => downloadBlob(new Blob([lastSvg], { type: 'image/svg+xml' }), 'sdot-qrcode.svg');
+      drawQR();
+    };
+
+    TOOL_RENDERERS['unit-converter'] = (root) => {
+      const DEFAULT_RATES = { USD: 1, EUR: 0.92, GBP: 0.79, INR: 84.5, JPY: 151.2, AED: 3.6725, CAD: 1.40, AUD: 1.54, SGD: 1.34, CHF: 0.88, CNY: 7.24, KRW: 1395, SAR: 3.75, BRL: 5.80, MXN: 20.3, ZAR: 18.1, SEK: 10.9, NZD: 1.69, HKD: 7.78, TRY: 34.6, THB: 34.4, IDR: 15850, PHP: 58.6, PLN: 4.08 };
+      const UNITS = { length: { m: 1, km: 1000, cm: 0.01, mm: 0.001, mi: 1609.344, yd: 0.9144, ft: 0.3048, in: 0.0254 }, weight: { kg: 1, g: 0.001, mg: 1e-6, t: 1000, lb: 0.45359237, oz: 0.028349523 }, data: { B: 1, KB: 1024, MB: 1048576, GB: 1073741824, TB: 1099511627776 }, speed: { 'm/s': 1, 'km/h': 1/3.6, mph: 0.44704, knots: 0.514444, Mach: 343 } };
+      root.innerHTML = `<div class="panel"><div class="tabs"><button class="tab-btn active" data-cat="currency">Currency</button><button class="tab-btn" data-cat="length">Length</button><button class="tab-btn" data-cat="weight">Weight</button><button class="tab-btn" data-cat="temp">Temperature</button><button class="tab-btn" data-cat="data">Data</button><button class="tab-btn" data-cat="speed">Speed</button></div><div id="ucBody"></div></div>`;
+      let rates = JSON.parse(localStorage.getItem('sdot_fx_rates') || 'null') || DEFAULT_RATES, activeCat = 'currency';
+      function renderCat() {
+        const body = $('ucBody');
+        if (activeCat === 'currency') {
+          const keys = Object.keys(rates);
+          body.innerHTML = `<div class="grid-3"><div class="field"><label>Amount</label><input type="number" id="fxAmt" value="100" /></div><div class="field"><label>From</label><select id="fxFrom">${keys.map(k => `<option value="${k}" ${k==='USD'?'selected':''}>${k}</option>`).join('')}</select></div><div class="field"><label>To</label><select id="fxTo">${keys.map(k => `<option value="${k}" ${k==='INR'?'selected':''}>${k}</option>`).join('')}</select></div></div><div class="stat-box" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px;"><div><div class="label" id="fxRateLabel">Result</div><div class="value" id="fxRes">—</div></div><div style="display:flex; gap:8px;"><button class="btn btn-sm" id="fxSwap">⇄ Swap</button><button class="btn btn-sm" id="fxSync">↻ Sync Live Rates</button></div></div><div class="grid-3" id="fxQuick"></div>`;
+          const calcFx = () => {
+            const amt = parseFloat($('fxAmt').value) || 0, from = $('fxFrom').value, to = $('fxTo').value, usd = amt / rates[from];
+            $('fxRateLabel').textContent = `1 ${from} = ${(rates[to]/rates[from]).toFixed(4)} ${to}`;
+            $('fxRes').textContent = `${(usd * rates[to]).toLocaleString(undefined, { maximumFractionDigits: 4 })} ${to}`;
+            $('fxQuick').innerHTML = ['USD','EUR','GBP','INR','JPY','AED'].map(c => `<div class="stat-box"><div class="label">${c}</div><div style="font-size:17px; font-weight:700;">${(usd * rates[c]).toLocaleString(undefined, { maximumFractionDigits: 2 })}</div></div>`).join('');
+          };
+          $('fxAmt').oninput = calcFx; $('fxFrom').onchange = calcFx; $('fxTo').onchange = calcFx;
+          $('fxSwap').onclick = () => { const t = $('fxFrom').value; $('fxFrom').value = $('fxTo').value; $('fxTo').value = t; calcFx(); };
+          $('fxSync').onclick = async () => { try { const d = await (await fetch('https://open.er-api.com/v6/latest/USD')).json(); if (d?.rates) { Object.keys(DEFAULT_RATES).forEach(k => { if (d.rates[k]) rates[k] = d.rates[k]; }); localStorage.setItem('sdot_fx_rates', JSON.stringify(rates)); calcFx(); showToast('Live FX rates updated'); } } catch { showToast('Offline: using cached rates'); } };
+          calcFx(); return;
+        }
+        if (activeCat === 'temp') {
+          body.innerHTML = `<div class="grid-3"><div class="field"><label>Value</label><input type="number" id="tVal" value="25" /></div><div class="field"><label>From</label><select id="tFrom"><option value="C">Celsius (°C)</option><option value="F">Fahrenheit (°F)</option><option value="K">Kelvin (K)</option></select></div><div class="field"><label>To</label><select id="tTo"><option value="F">Fahrenheit (°F)</option><option value="C">Celsius (°C)</option><option value="K">Kelvin (K)</option></select></div></div><div class="stat-box"><div class="label">Result</div><div class="value" id="tRes">—</div></div>`;
+          const calcTemp = () => { const v = parseFloat($('tVal').value)||0, f = $('tFrom').value, t = $('tTo').value, c = f==='C'?v:(f==='F'?(v-32)*5/9:v-273.15); $('tRes').textContent = `${(t==='C'?c:(t==='F'?c*9/5+32:c+273.15)).toFixed(2)} °${t}`; };
+          $('tVal').oninput = calcTemp; $('tFrom').onchange = calcTemp; $('tTo').onchange = calcTemp; calcTemp(); return;
+        }
+        const keys = Object.keys(UNITS[activeCat]);
+        body.innerHTML = `<div class="grid-3"><div class="field"><label>Value</label><input type="number" id="uVal" value="1" /></div><div class="field"><label>From</label><select id="uFrom">${keys.map(k => `<option value="${k}">${k}</option>`).join('')}</select></div><div class="field"><label>To</label><select id="uTo">${keys.map((k,i) => `<option value="${k}" ${i===1?'selected':''}>${k}</option>`).join('')}</select></div></div><div class="stat-box"><div class="label">Result</div><div class="value" id="uRes">—</div></div>`;
+        const calcU = () => { const v = parseFloat($('uVal').value)||0, map = UNITS[activeCat]; $('uRes').textContent = `${Number(((v*map[$('uFrom').value])/map[$('uTo').value]).toPrecision(8))} ${$('uTo').value}`; };
+        $('uVal').oninput = calcU; $('uFrom').onchange = calcU; $('uTo').onchange = calcU; calcU();
+      }
+      root.querySelectorAll('.tab-btn').forEach(btn => btn.onclick = () => { root.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); activeCat = btn.dataset.cat; renderCat(); });
+      renderCat();
+    };
+
+    TOOL_RENDERERS['world-clock'] = () => {
+      const CITIES = [
+        { name: 'New York', tz: 'America/New_York' }, { name: 'San Francisco', tz: 'America/Los_Angeles' },
+        { name: 'London', tz: 'Europe/London' }, { name: 'Berlin', tz: 'Europe/Berlin' },
+        { name: 'Dubai', tz: 'Asia/Dubai' }, { name: 'India (IST)', tz: 'Asia/Kolkata' },
+        { name: 'Singapore', tz: 'Asia/Singapore' }, { name: 'Tokyo', tz: 'Asia/Tokyo' },
+        { name: 'Sydney', tz: 'Australia/Sydney' }, { name: 'São Paulo', tz: 'America/Sao_Paulo' }
+      ];
+      $('workspaceBody').innerHTML = `<div class="panel"><div class="grid-3" style="align-items:end; margin-bottom:16px;"><div class="field"><label>Reference City</label><select id="wcRefCity">${CITIES.map(c => `<option value="${c.tz}" ${c.name==='London'?'selected':''}>${c.name}</option>`).join('')}</select></div><div class="field"><label><span>Meeting Slider</span><span id="wcRefTimeLabel">Live Now</span></label><input type="range" id="wcSlider" min="0" max="47" value="24" /></div><div class="field" style="display:flex; gap:8px;"><button class="btn" id="wcNowBtn" style="flex:1;">Live Clock</button><button class="btn btn-primary" id="wcCopyBtn" style="flex:1;">Copy Invite</button></div></div><div class="grid-2" id="wcGrid"></div></div>`;
+      let liveMode = true, currentInstant = new Date();
+      function getZonedParts(date, timeZone) {
+        const obj = {};
+        new Intl.DateTimeFormat('en-US', { timeZone, year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:false, weekday:'short' }).formatToParts(date).forEach(p => obj[p.type] = p.value);
+        return obj;
+      }
+      function zonedTodayAtMinutes(totalMins, timeZone) {
+        const p = getZonedParts(new Date(), timeZone), targetH = Math.floor(totalMins / 60), targetM = totalMins % 60;
+        const guess = new Date(Date.UTC(+p.year, +p.month - 1, +p.day, targetH, targetM, 0)), gp = getZonedParts(guess, timeZone);
+        return new Date(guess.getTime() + (Date.UTC(+p.year, +p.month - 1, +p.day, targetH, targetM, 0) - Date.UTC(+gp.year, +gp.month - 1, +gp.day, +gp.hour % 24, +gp.minute, 0)));
+      }
+      function renderClocks() {
+        if (liveMode) { currentInstant = new Date(); $('wcRefTimeLabel').textContent = 'Live Now'; }
+        else { const mins = parseInt($('wcSlider').value, 10) * 30; currentInstant = zonedTodayAtMinutes(mins, $('wcRefCity').value); $('wcRefTimeLabel').textContent = `${String(Math.floor(mins/60)).padStart(2,'0')}:${String(mins%60).padStart(2,'0')}`; }
+        $('wcGrid').innerHTML = CITIES.map(c => {
+          const p = getZonedParts(currentInstant, c.tz), hr = parseInt(p.hour, 10) % 24;
+          const isWork = hr >= 9 && hr < 18, isEve = (hr >= 7 && hr < 9) || (hr >= 18 && hr < 22);
+          return `<div class="list-item" style="padding:14px 16px;"><div><div style="font-weight:700; font-size:15px;">${c.name}</div><div style="font-size:12px; color:var(--text-muted);">${p.weekday}, ${p.month}/${p.day} • <span style="color:${isWork?'var(--success)':(isEve?'var(--warning)':'var(--text-muted)')}; font-weight:600;">${isWork?'Work Hours':(isEve?'Morning/Eve':'Night')}</span></div></div><div style="font-family:var(--font-mono); font-size:21px; font-weight:700;">${String(hr).padStart(2,'0')}:${p.minute}${liveMode?':'+p.second:''}</div></div>`;
+        }).join('');
+      }
+      $('wcSlider').oninput = () => { liveMode = false; renderClocks(); };
+      $('wcRefCity').onchange = () => { if (!liveMode) renderClocks(); };
+      $('wcNowBtn').onclick = () => { liveMode = true; renderClocks(); };
+      $('wcCopyBtn').onclick = () => copyText('Global Meeting Time:\n' + CITIES.slice(0, 6).map(c => `${c.name}: ${new Intl.DateTimeFormat('en-US', { timeZone: c.tz, dateStyle: 'medium', timeStyle: 'short' }).format(currentInstant)}`).join('\n'), 'Meeting times copied');
+      renderClocks();
+      const timer = setInterval(() => { if (liveMode) renderClocks(); }, 1000);
+      return () => clearInterval(timer);
+    };
+
+    TOOL_RENDERERS['dev-suite'] = (root) => {
+      root.innerHTML = `<div class="panel"><div class="tabs"><button class="tab-btn active" data-mode="json">JSON Formatter</button><button class="tab-btn" data-mode="counter">Word & Case Studio</button><button class="tab-btn" data-mode="base64">Base64 & URL</button></div><div id="devBody"></div></div>`;
+      const renderMode = (mode) => {
+        const box = $('devBody');
+        if (mode === 'json') {
+          box.innerHTML = `<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;"><button class="btn btn-sm btn-primary" id="jPretty">Format (2 Spaces)</button><button class="btn btn-sm" id="jMin">Minify</button><button class="btn btn-sm" id="jSample">Sample JSON</button><button class="btn btn-sm" id="jCopy">Copy</button></div><textarea id="jIn" placeholder="Paste raw JSON here..."></textarea><div id="jStatus" style="margin-top:8px; font-size:12.5px;"></div>`;
+          const run = (sp) => { try { const o = JSON.parse($('jIn').value); $('jIn').value = sp === 0 ? JSON.stringify(o) : JSON.stringify(o, null, sp); $('jStatus').innerHTML = `<span style="color:var(--success);">✓ Valid JSON</span>`; } catch (e) { $('jStatus').innerHTML = `<span style="color:var(--danger);">✕ ${e.message}</span>`; } };
+          $('jPretty').onclick = () => run(2); $('jMin').onclick = () => run(0); $('jSample').onclick = () => { $('jIn').value = '{"app":"S.Dot","privacy":"client-side","tools":10}'; run(2); }; $('jCopy').onclick = () => copyText($('jIn').value);
+        }
+        if (mode === 'counter') {
+          box.innerHTML = `<div class="grid-3" style="margin-bottom:12px;"><div class="stat-box"><div class="label">Words</div><div class="value" id="cWords">0</div></div><div class="stat-box"><div class="label">Characters (No Spaces)</div><div class="value" id="cChars">0 (0)</div></div><div class="stat-box"><div class="label">Reading Time</div><div class="value" id="cRead">0 min</div></div></div><textarea id="cText" placeholder="Type or paste text..."></textarea><div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;"><button class="btn btn-sm" data-case="upper">UPPERCASE</button><button class="btn btn-sm" data-case="lower">lowercase</button><button class="btn btn-sm" data-case="title">Title Case</button><button class="btn btn-sm" data-case="camel">camelCase</button><button class="btn btn-sm" data-case="snake">snake_case</button><button class="btn btn-sm" data-case="kebab">kebab-case</button><button class="btn btn-sm btn-primary" id="cCopy">Copy</button></div>`;
+          const up = () => { const v = $('cText').value, w = v.trim() ? v.trim().split(/\s+/).length : 0; $('cWords').textContent = w; $('cChars').textContent = `${v.length} (${v.replace(/\s/g,'').length})`; $('cRead').textContent = `${Math.ceil(w/200)} min`; };
+          $('cText').oninput = up;
+          box.querySelectorAll('[data-case]').forEach(b => b.onclick = () => {
+            const t = $('cText').value, c = b.dataset.case, words = t.trim().split(/[\s_-]+/).filter(Boolean);
+            if (c==='upper') $('cText').value = t.toUpperCase(); else if (c==='lower') $('cText').value = t.toLowerCase(); else if (c==='title') $('cText').value = t.toLowerCase().replace(/\b\w/g, m => m.toUpperCase());
+            else if (c==='camel') $('cText').value = words.map((w,i) => i===0?w.toLowerCase():w[0].toUpperCase()+w.slice(1).toLowerCase()).join('');
+            else if (c==='snake') $('cText').value = words.map(w => w.toLowerCase()).join('_'); else if (c==='kebab') $('cText').value = words.map(w => w.toLowerCase()).join('-');
+            up();
+          });
+          $('cCopy').onclick = () => copyText($('cText').value);
+        }
+        if (mode === 'base64') {
+          box.innerHTML = `<textarea id="bIn" placeholder="Enter text or Base64..."></textarea><div style="display:flex; gap:8px; flex-wrap:wrap; margin:12px 0;"><button class="btn btn-sm btn-primary" id="bEnc">Base64 Encode</button><button class="btn btn-sm" id="bDec">Base64 Decode</button><button class="btn btn-sm" id="uEnc">URL Encode</button><button class="btn btn-sm" id="uDec">URL Decode</button><button class="btn btn-sm" id="bCopy">Copy</button></div><textarea id="bOut" readonly></textarea>`;
+          $('bEnc').onclick = () => { let bin = ''; new TextEncoder().encode($('bIn').value).forEach(b => bin += String.fromCharCode(b)); $('bOut').value = btoa(bin); };
+          $('bDec').onclick = () => { try { $('bOut').value = new TextDecoder().decode(Uint8Array.from(atob($('bIn').value.trim()), c => c.charCodeAt(0))); } catch { showToast('Invalid Base64'); } };
+          $('uEnc').onclick = () => $('bOut').value = encodeURIComponent($('bIn').value);
+          $('uDec').onclick = () => { try { $('bOut').value = decodeURIComponent($('bIn').value); } catch { showToast('Invalid URL encoding'); } };
+          $('bCopy').onclick = () => copyText($('bOut').value);
+        }
+      };
+      root.querySelectorAll('.tab-btn').forEach(btn => btn.onclick = () => { root.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); renderMode(btn.dataset.mode); });
+      renderMode('json');
+    };
+
+    TOOL_RENDERERS['security-vault'] = () => {
+      const WORDS = ['aurora','beacon','cipher','delta','eclipse','falcon','glacier','harbor','indigo','jasper','krypton','lantern','matrix','nebula','obsidian','prism','quantum','radar','summit','titanium','umbra','velvet','whisper','zenith'];
+      $('workspaceBody').innerHTML = `<div class="panel"><div class="grid-2"><div><div class="field"><label>Generated Secret</label><div style="display:flex; gap:8px;"><input type="text" id="svOut" style="font-family:var(--font-mono);" /><button class="btn btn-primary" id="svCopy">Copy</button><button class="btn" id="svGen">↻</button></div></div><div class="field"><label><span>Length</span><span id="svLenVal">18</span></label><input type="range" id="svLen" min="8" max="64" value="18" /></div><div class="grid-2" style="gap:8px; margin-bottom:14px;"><label class="list-item"><input type="checkbox" id="svUp" checked /> Uppercase</label><label class="list-item"><input type="checkbox" id="svLo" checked /> Lowercase</label><label class="list-item"><input type="checkbox" id="svNum" checked /> Numbers</label><label class="list-item"><input type="checkbox" id="svSym" checked /> Symbols</label></div><button class="btn" id="svPhrase" style="width:100%;">Generate 4-Word Passphrase</button></div><div><div class="stat-box" style="margin-bottom:12px;"><div class="label">Live Strength Analyzer</div><div class="value" id="svStrength">—</div><div style="height:8px; background:var(--border); border-radius:99px; overflow:hidden; margin-top:10px;"><div id="svBar" style="height:100%; width:0%; transition:all 0.25s ease;"></div></div></div><div class="grid-2"><div class="stat-box"><div class="label">Entropy</div><div class="value" id="svEntropy">0 bits</div></div><div class="stat-box"><div class="label">Crack Estimate</div><div class="value" id="svCrack" style="font-size:16px;">—</div></div></div></div></div></div>`;
+      const randInt = (max) => { const arr = new Uint32Array(1), limit = Math.floor(0x100000000 / max) * max; do { crypto.getRandomValues(arr); } while (arr[0] >= limit); return arr[0] % max; };
+      const analyze = (pw) => {
+        let pool = 0; if (/[a-z]/.test(pw)) pool += 26; if (/[A-Z]/.test(pw)) pool += 26; if (/[0-9]/.test(pw)) pool += 10; if (/[^a-zA-Z0-9]/.test(pw)) pool += 32;
+        const bits = pw ? Math.round(pw.length * Math.log2(Math.max(1, pool))) : 0; $('svEntropy').textContent = `${bits} bits`;
+        let label = 'Weak', color = 'var(--danger)', pct = 25, crack = 'Seconds';
+        if (bits >= 100) { label = 'Military Grade'; color = 'var(--success)'; pct = 100; crack = 'Centuries+'; }
+        else if (bits >= 75) { label = 'Very Strong'; color = 'var(--success)'; pct = 82; crack = 'Years'; }
+        else if (bits >= 50) { label = 'Good'; color = 'var(--warning)'; pct = 55; crack = 'Months'; }
+        $('svStrength').textContent = label; $('svStrength').style.color = color; $('svBar').style.width = pct + '%'; $('svBar').style.background = color; $('svCrack').textContent = crack;
+      };
+      const generate = () => {
+        let pool = ''; if ($('svUp').checked) pool += 'ABCDEFGHJKLMNPQRSTUVWXYZ'; if ($('svLo').checked) pool += 'abcdefghijkmnopqrstuvwxyz'; if ($('svNum').checked) pool += '23456789'; if ($('svSym').checked) pool += '!@#$%^&*()-_=+[]{}';
+        if (!pool) pool = 'abcdefghijklmnopqrstuvwxyz';
+        const len = parseInt($('svLen').value, 10); let res = ''; for (let i = 0; i < len; i++) res += pool[randInt(pool.length)];
+        $('svOut').value = res; analyze(res);
+      };
+      $('svLen').oninput = () => { $('svLenVal').textContent = $('svLen').value; generate(); };
+      ['svUp','svLo','svNum','svSym'].forEach(id => $(id).onchange = generate);
+      $('svGen').onclick = generate; $('svOut').oninput = () => analyze($('svOut').value);
+      $('svCopy').onclick = () => copyText($('svOut').value, 'Password copied');
+      $('svPhrase').onclick = () => { const p = Array.from({ length: 4 }, () => WORDS[randInt(WORDS.length)]).join('-') + '-' + (10 + randInt(89)); $('svOut').value = p; analyze(p); };
+      generate();
+    };
+
+    TOOL_RENDERERS['media-recorder'] = () => {
+      $('workspaceBody').innerHTML = `<div class="panel"><div class="grid-2"><div><div class="field"><label>Capture Mode</label><select id="mrMode"><option value="audio">Voice / Audio Only (Mic)</option><option value="screen">Screen Recorder</option><option value="camera">Camera + Mic</option></select></div><div class="stat-box" style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;"><div><div class="label">Timer</div><div class="value" id="mrTimer" style="font-family:var(--font-mono);">00:00</div></div><span class="badge" id="mrState">Ready</span></div><div style="display:flex; gap:10px;"><button class="btn btn-primary" id="mrStart">● Start</button><button class="btn btn-danger" id="mrStop" disabled>■ Stop</button></div></div><div><div class="checkerboard" style="flex-direction:column; gap:10px;"><canvas id="mrWave" width="460" height="90" style="width:100%; height:90px;"></canvas><video id="mrPreview" controls playsinline style="width:100%; max-height:220px; display:none; border-radius:8px;"></video><audio id="mrAudioPreview" controls style="width:100%; display:none;"></audio></div><button class="btn btn-primary" id="mrDownload" disabled style="width:100%; margin-top:12px;">Download Recording</button></div></div></div>`;
+      let stream = null, recorder = null, chunks = [], recordedBlob = null, timerInt = null, rafId = null, audioCtx = null;
+      const stopAll = () => { clearInterval(timerInt); cancelAnimationFrame(rafId); if (stream) stream.getTracks().forEach(t => t.stop()); if (audioCtx) { try { audioCtx.close(); } catch (_) {} audioCtx = null; } };
+      $('mrStart').onclick = async () => {
+        const mode = $('mrMode').value; chunks = []; recordedBlob = null; $('mrDownload').disabled = true;
+        try {
+          stream = mode === 'audio' ? await navigator.mediaDevices.getUserMedia({ audio: true }) : (mode === 'camera' ? await navigator.mediaDevices.getUserMedia({ video: true, audio: true }) : await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true }));
+          const isAudio = mode === 'audio';
+          recorder = new MediaRecorder(stream);
+          recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+          recorder.onstop = () => {
+            stopAll(); recordedBlob = new Blob(chunks, { type: recorder.mimeType || (isAudio ? 'audio/webm' : 'video/webm') });
+            const url = URL.createObjectURL(recordedBlob);
+            if (isAudio) { $('mrAudioPreview').src = url; $('mrAudioPreview').style.display = 'block'; $('mrPreview').style.display = 'none'; }
+            else { $('mrPreview').srcObject = null; $('mrPreview').src = url; $('mrPreview').muted = false; $('mrPreview').style.display = 'block'; $('mrAudioPreview').style.display = 'none'; }
+            $('mrState').textContent = 'Recorded'; $('mrStart').disabled = false; $('mrStop').disabled = true; $('mrDownload').disabled = false;
+          };
+          if (!isAudio) { $('mrPreview').srcObject = stream; $('mrPreview').muted = true; $('mrPreview').play().catch(() => {}); $('mrPreview').style.display = 'block'; $('mrAudioPreview').style.display = 'none'; }
+          if (stream.getAudioTracks().length) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)(); const an = audioCtx.createAnalyser(); an.fftSize = 64;
+            audioCtx.createMediaStreamSource(stream).connect(an); const data = new Uint8Array(an.frequencyBinCount), ctx = $('mrWave').getContext('2d');
+            const draw = () => { rafId = requestAnimationFrame(draw); an.getByteFrequencyData(data); ctx.clearRect(0,0,460,90); const bw = 460/data.length; data.forEach((v,i) => { const h = (v/255)*90; ctx.fillStyle = '#6366f1'; ctx.fillRect(i*bw+2, 90-h, bw-4, h); }); }; draw();
+          }
+          recorder.start(250); const t0 = Date.now();
+          timerInt = setInterval(() => { const s = Math.floor((Date.now()-t0)/1000); $('mrTimer').textContent = `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`; }, 500);
+          $('mrState').textContent = 'Recording...'; $('mrStart').disabled = true; $('mrStop').disabled = false;
+        } catch { showToast('Permission denied or unavailable'); }
+      };
+      $('mrStop').onclick = () => { if (recorder && recorder.state !== 'inactive') recorder.stop(); };
+      $('mrDownload').onclick = () => { if (recordedBlob) downloadBlob(recordedBlob, `sdot-recording-${Date.now()}.webm`); };
+      return () => { if (recorder && recorder.state === 'recording') recorder.stop(); stopAll(); };
+    };
+
+    TOOL_RENDERERS['finance-math'] = (root) => {
+      root.innerHTML = `<div class="panel"><div class="tabs"><button class="tab-btn active" data-t="compound">Compound & SIP</button><button class="tab-btn" data-t="emi">Loan / EMI</button><button class="tab-btn" data-t="pct">Percentage Pro</button><button class="tab-btn" data-t="age">Exact Age</button></div><div id="fmBody"></div></div>`;
+      const renderSub = (t) => {
+        const box = $('fmBody');
+        if (t === 'compound') {
+          box.innerHTML = `<div class="grid-2"><div><div class="field"><label>Principal</label><input type="number" id="ciP" value="10000" /></div><div class="field"><label>Monthly SIP</label><input type="number" id="ciM" value="500" /></div><div class="grid-2"><div class="field"><label>Rate (%)</label><input type="number" id="ciR" value="10" step="0.1" /></div><div class="field"><label>Years</label><input type="number" id="ciY" value="15" min="1" max="60" /></div></div></div><div><div class="grid-2" style="margin-bottom:12px;"><div class="stat-box"><div class="label">Final Value</div><div class="value" id="ciTotal" style="color:var(--success);">—</div></div><div class="stat-box"><div class="label">Total Interest</div><div class="value" id="ciInt">—</div></div></div><canvas id="ciChart" width="460" height="190" style="width:100%; height:190px; background:var(--bg-input); border-radius:12px; border:1px solid var(--border);"></canvas></div></div>`;
+          const calcCI = () => {
+            const p = parseFloat($('ciP').value)||0, m = parseFloat($('ciM').value)||0, r = (parseFloat($('ciR').value)||0)/100/12, yrs = Math.max(1, Math.min(60, parseInt($('ciY').value,10)||1));
+            let bal = p, inv = p, series = [];
+            for (let y = 1; y <= yrs; y++) { for (let mo = 0; mo < 12; mo++) { bal = (bal + m)*(1 + r); inv += m; } series.push({ bal, inv }); }
+            $('ciTotal').textContent = Math.round(bal).toLocaleString(); $('ciInt').textContent = Math.round(bal - inv).toLocaleString();
+            const ctx = $('ciChart').getContext('2d'); ctx.clearRect(0,0,460,190); const maxV = Math.max(...series.map(s=>s.bal),1), bw = 436/series.length;
+            series.forEach((s,i) => { const x = 12+i*bw; ctx.fillStyle='#6366f1'; ctx.fillRect(x+1, 180-(s.bal/maxV)*166, Math.max(2,bw-3), (s.bal/maxV)*166); ctx.fillStyle='#10b981'; ctx.fillRect(x+1, 180-(s.inv/maxV)*166, Math.max(2,bw-3), (s.inv/maxV)*166); });
+          };
+          ['ciP','ciM','ciR','ciY'].forEach(id => $(id).oninput = calcCI); calcCI();
+        }
+        if (t === 'emi') {
+          box.innerHTML = `<div class="grid-3"><div class="field"><label>Loan Amount</label><input type="number" id="emP" value="50000" /></div><div class="field"><label>Rate (% p.a.)</label><input type="number" id="emR" value="7.5" step="0.1" /></div><div class="field"><label>Years</label><input type="number" id="emY" value="5" min="1" max="40" /></div></div><div class="grid-3"><div class="stat-box"><div class="label">Monthly EMI</div><div class="value" id="emOut" style="color:var(--accent);">—</div></div><div class="stat-box"><div class="label">Total Interest</div><div class="value" id="emInt">—</div></div><div class="stat-box"><div class="label">Total Payable</div><div class="value" id="emTot">—</div></div></div>`;
+          const calcEmi = () => { const P = parseFloat($('emP').value)||0, r = (parseFloat($('emR').value)||0)/100/12, n = Math.max(1,(parseFloat($('emY').value)||1)*12); const emi = r===0?P/n:(P*r*Math.pow(1+r,n))/(Math.pow(1+r,n)-1); $('emOut').textContent=Math.round(emi).toLocaleString(); $('emInt').textContent=Math.round(emi*n-P).toLocaleString(); $('emTot').textContent=Math.round(emi*n).toLocaleString(); };
+          ['emP','emR','emY'].forEach(id => $(id).oninput = calcEmi); calcEmi();
+        }
+        if (t === 'pct') {
+          box.innerHTML = `<div class="grid-2"><div class="stat-box"><div class="label" style="margin-bottom:8px;">What is X% of Y?</div><div style="display:flex; gap:8px; align-items:center;"><input type="number" id="p1x" value="20" /> % of <input type="number" id="p1y" value="250" /></div><div class="value" id="p1r" style="margin-top:10px; color:var(--accent);">50</div></div><div class="stat-box"><div class="label" style="margin-bottom:8px;">% Change X → Y</div><div style="display:flex; gap:8px; align-items:center;"><input type="number" id="p2x" value="120" /> → <input type="number" id="p2y" value="150" /></div><div class="value" id="p2r" style="margin-top:10px; color:var(--success);">+25%</div></div></div>`;
+          const calcP = () => { $('p1r').textContent = (((parseFloat($('p1x').value)||0)/100)*(parseFloat($('p1y').value)||0)).toLocaleString(undefined,{maximumFractionDigits:4}); const x2=parseFloat($('p2x').value)||0, y2=parseFloat($('p2y').value)||0, ch=x2===0?0:((y2-x2)/Math.abs(x2))*100; $('p2r').textContent=`${ch>=0?'+':''}${ch.toFixed(2)}%`; };
+          ['p1x','p1y','p2x','p2y'].forEach(id => $(id).oninput = calcP); calcP();
+        }
+        if (t === 'age') {
+          box.innerHTML = `<div class="grid-2" style="margin-bottom:14px;"><div class="field"><label>Date of Birth</label><input type="date" id="agDob" value="1998-06-15" /></div><div class="field"><label>Target Date</label><input type="date" id="agEnd" /></div></div><div class="grid-3"><div class="stat-box"><div class="label">Exact Age</div><div class="value" id="agExact" style="font-size:19px;">—</div></div><div class="stat-box"><div class="label">Total Days</div><div class="value" id="agDays">—</div></div><div class="stat-box"><div class="label">Next Birthday</div><div class="value" id="agNext" style="font-size:18px;">—</div></div></div>`;
+          $('agEnd').valueAsDate = new Date();
+          const calcAge = () => {
+            const d1 = new Date($('agDob').value), d2 = new Date($('agEnd').value); if (isNaN(d1)||isNaN(d2)||d2<d1) return;
+            let y = d2.getFullYear()-d1.getFullYear(), m = d2.getMonth()-d1.getMonth(), d = d2.getDate()-d1.getDate();
+            if (d<0) { m--; d += new Date(d2.getFullYear(), d2.getMonth(), 0).getDate(); } if (m<0) { y--; m += 12; }
+            $('agExact').textContent = `${y}y ${m}m ${d}d`; $('agDays').textContent = Math.floor((d2-d1)/86400000).toLocaleString();
+            const next = new Date(d2.getFullYear(), d1.getMonth(), d1.getDate()); if (next<d2) next.setFullYear(d2.getFullYear()+1);
+            const left = Math.ceil((next-d2)/86400000); $('agNext').textContent = left===0 ? 'Today!' : `In ${left} days`;
+          };
+          $('agDob').onchange = calcAge; $('agEnd').onchange = calcAge; calcAge();
+        }
+      };
+      root.querySelectorAll('.tab-btn').forEach(btn => btn.onclick = () => { root.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); renderSub(btn.dataset.t); });
+      renderSub('compound');
+    };
+
+    applyTheme(state.theme);
+    renderHome();
+    $('themeToggle').onclick = () => applyTheme(state.theme === 'dark' ? 'light' : 'dark');
+    $('brandHome').onclick = closeTool;
+    $('backBtn').onclick = closeTool;
+    $('wsFavBtn').onclick = () => toggleFavorite(state.activeToolId);
+    $('wsShareBtn').onclick = async () => {
+      const tool = TOOLS.find(t => t.id === state.activeToolId), url = `${location.origin}${location.pathname}#tool=${state.activeToolId}`;
+      if (navigator.share) { try { await navigator.share({ title: `S.Dot — ${tool.name}`, text: tool.desc, url }); return; } catch (_) {} }
+      copyText(url, 'Tool link copied!');
+    };
+    $('globalSearch').addEventListener('input', (e) => { state.search = e.target.value; if (state.activeToolId) closeTool(); else renderHome(); });
+    document.querySelectorAll('#categoryFilters .pill').forEach(pill => pill.onclick = () => { document.querySelectorAll('#categoryFilters .pill').forEach(p => p.classList.remove('active')); pill.classList.add('active'); state.category = pill.dataset.cat; renderHome(); });
+    window.addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('globalSearch').focus(); } if (e.key === 'Escape' && state.activeToolId) closeTool(); });
+    if (location.hash.startsWith('#tool=')) { const id = location.hash.replace('#tool=', ''); if (TOOLS.some(t => t.id === id)) openTool(id, false); }
+  </script>
+</body>
+</html>
