@@ -1,0 +1,2 @@
+# S-dot
+Trading , investing , 
